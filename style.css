@@ -46,8 +46,10 @@ h1{font:700 clamp(84px,17vw,210px)/.8 var(--display);color:var(--ink);letter-spa
 #reveal{text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;max-width:760px}
 #tier{font:700 clamp(56px,11vw,124px)/.82 var(--display);color:var(--c);text-shadow:0 0 34px var(--ink),0 3px 0 var(--ink),0 0 5px var(--ink);animation:slam .55s cubic-bezier(.16,1.3,.4,1) both}
 #said{background:rgba(28,16,48,.88);padding:8px 18px 10px;font-size:21px}
-#next{transition:opacity .3s,background .15s}
-#next:disabled{opacity:0}
+.after{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.after button{transition:opacity .3s,background .15s}
+.after button:disabled{opacity:0}
+#peek{background:rgba(28,16,48,.88);padding:14px 20px 16px}
 @keyframes slam{from{transform:scale(2.3);opacity:0;filter:blur(9px)}}
 
 #result{justify-content:center;overflow:auto}
@@ -76,9 +78,15 @@ dialog h2{font:700 44px/1 var(--display);margin-bottom:10px}
 table{width:100%;border-collapse:collapse;margin:14px 0}
 td{padding:5px 0;border-top:1px solid #4a3275}td:first-child{color:var(--c);font-weight:600}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 dialog form{margin-top:16px}
+#all{margin:16px 0 0}
+#all div{display:grid;grid-template-columns:170px 1fr;gap:4px 16px;padding:9px 0;border-top:1px solid #4a3275}
+#all dt{color:var(--c);font-weight:600;line-height:1.2}#all small{display:block;color:var(--lilac);font-weight:400;font-size:17px}
+#all dd{margin:0;display:flex;flex-direction:column;gap:2px}
+#all .mine{color:var(--c);font-weight:600}
+#log .see{grid-column:1/-1;justify-self:start;font-size:17px;padding:8px 0 6px}
 
 @media(max-width:640px){
-  .plate{padding:18px 18px 14px}#play{padding-inline:12px}.field .primary{padding-inline:16px}
+  .plate{padding:18px 18px 14px}#all div{grid-template-columns:1fr}#play{padding-inline:12px}.field .primary{padding-inline:16px}
   #gauge{right:12px}.start{padding-inline:18px}#play{padding-bottom:20px}
   #log li{grid-template-columns:1fr}#log b{grid-row:auto;grid-column:1;text-align:left}
 }

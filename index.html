@@ -42,7 +42,8 @@
     <div id="reveal" hidden>
       <p id="tier"></p>
       <p id="said"></p>
-      <button id="next" class="primary" type="button">Next question</button>
+      <div class="after"><button id="next" class="primary" type="button">Next question</button>
+      <button id="peek" class="quiet" type="button">See all answers</button></div>
     </div>
   </section>
 
@@ -70,9 +71,16 @@
   <form method="dialog"><button class="primary">Close</button></form>
 </dialog>
 
+<dialog id="answers">
+  <h2 id="allask"></h2>
+  <dl id="all"></dl>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+
 <script src="questions.js"></script>
 <script src="art.js"></script>
 <script src="scene.js"></script>
+<script src="match.js"></script>
 <script src="game.js"></script>
 </body>
 </html>

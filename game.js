@@ -32,28 +32,6 @@ function todays() {
   return a.slice(0, ROUNDS);
 }
 
-/* forgiving answer matching */
-const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(the|a|an) (?=.)/, '').replace(/ /g, '');
-function dist(a, b) {
-  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
-  for (let i = 1; i <= a.length; i++) { const r = [i];
-    for (let j = 1; j <= b.length; j++) r[j] = Math.min(p[j] + 1, r[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = r; }
-  return p[b.length];
-}
-function match(q, text) {
-  const g = norm(text); if (!g) return null; let best = null;
-  for (const pts of Object.keys(TIERS)) for (const entry of q.answers[pts] || []) {
-    const names = entry.split('|').map(s => s.trim()).filter(Boolean);
-    for (const n of names) {
-      const k = norm(n); if (!k) continue;
-      const slack = /\d/.test(k + g) ? 0 : k.length >= 9 ? 2 : k.length >= 5 ? 1 : 0;
-      const d = dist(g, k);
-      if (d <= slack && (!best || d < best.d)) best = { d, pts: +pts, name: names[0] };
-    }
-  }
-  return best;
-}
-
 /* small synth, no audio files */
 let ac, muted = localStorage.getItem('coreylion-muted') === '1';
 function tone(f, len, { type = 'sine', to = f, vol = .12, at = 0 } = {}) {
@@ -106,7 +84,7 @@ function tick() {
 }
 function close() { open = false; clearInterval(clock); Scene.timer(null); }
 async function timeout() {
-  if (!open) return; close(); log.push({ ask: qs[round].ask, said: 'Ran out of time', pts: 0 });
+  if (!open) return; close(); log.push({ q: qs[round], said: 'Ran out of time', pts: 0 });
   Scene.threat(1); sfx.heart(); await wait(450);
   document.body.classList.add('dead'); $('form').hidden = true; await wait(1000);
   Scene.threat(0); document.body.classList.remove('dead');
@@ -115,12 +93,12 @@ async function timeout() {
 $('form').onsubmit = async e => {
   e.preventDefault(); if (!open) return;
   const text = $('answer').value.trim(); if (!text) return;
-  const m = match(qs[round], text);
-  if (!m) {
-    $('hint').textContent = `“${text}” isn't on Corey's list. Try another.`; $('answer').select(); sfx.no();
+  const m = Match.find(qs[round].answers, text);
+  if (!m?.pts) {
+    $('hint').textContent = m ? `“${text}” is really close to one of the answers. Check the spelling.` : `“${text}” isn't on Corey's list. Try another.`; $('answer').select(); sfx.no();
     $('form').classList.remove('no'); void $('form').offsetWidth; $('form').classList.add('no'); return;
   }
-  close(); Scene.threat(0); score += m.pts; log.push({ ask: qs[round].ask, said: m.name, pts: m.pts });
+  close(); Scene.threat(0); score += m.pts; log.push({ q: qs[round], said: m.name, pts: m.pts });
   const T = TIERS[m.pts], ms = 1300 + m.pts * 26;
   $('form').hidden = true; reveal(T.name, `${m.name}: ${m.pts} points. ${T.line}`, T.c);
   sfx.fall(m.pts, ms / 1000); Scene.burst(m.pts, T.c); Scene.dive(score * 10, ms);
@@ -129,9 +107,9 @@ $('form').onsubmit = async e => {
 function reveal(name, line, c) {
   $('reveal').hidden = false; $('tier').style.setProperty('--c', c); $('tier').textContent = name; $('said').textContent = line;
   const t = $('tier'); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';
-  $('next').disabled = true; $('next').textContent = round + 1 < qs.length ? 'Next question' : 'See how far you fell';
+  $('peek').disabled = $('next').disabled = true; $('next').textContent = round + 1 < qs.length ? 'Next question' : 'See how far you fell';
 }
-function ready() { $('next').disabled = false; $('next').focus({ preventScroll: true }); }
+function ready() { $('peek').disabled = $('next').disabled = false; $('next').focus({ preventScroll: true }); }
 $('next').onclick = () => { round++; round < qs.length ? ask() : finish(); };
 
 function finish() {
@@ -140,11 +118,28 @@ function finish() {
   $('verdict').textContent = `${VERDICTS.filter(v => d >= v[0]).pop()[1]} Your deepest fall is ${best.toLocaleString('en-US')} m.`;
   $('log').replaceChildren(...log.map(l => {
     const li = document.createElement('li'), a = document.createElement('span'), s = document.createElement('small'), b = document.createElement('b');
-    a.textContent = l.ask; s.textContent = l.said; b.textContent = l.pts ? `${TIERS[l.pts].name}, ${l.pts}` : '0';
-    li.style.setProperty('--c', l.pts ? TIERS[l.pts].c : '#ff9db4'); li.append(a, b, s); return li;
+    a.textContent = l.q.ask; s.textContent = l.said; b.textContent = l.pts ? `${TIERS[l.pts].name}, ${l.pts}` : '0';
+    li.style.setProperty('--c', l.pts ? TIERS[l.pts].c : '#ff9db4'); const see = document.createElement('button'); see.type = 'button'; see.className = 'quiet see'; see.textContent = 'See answers'; see.setAttribute('aria-label', `See answers: ${l.q.ask}`); see.onclick = () => answers(l);
+    li.append(a, b, s, see); return li;
   }));
   $('share').textContent = 'Copy result'; $('again').focus({ preventScroll: true });
 }
+/* every answer to one question, rarest first, with yours marked */
+function answers(l) {
+  $('allask').textContent = l.q.ask;
+  $('all').replaceChildren(...Object.keys(TIERS).reverse().filter(p => l.q.answers[p]?.length).map(p => {
+    const row = document.createElement('div'), t = document.createElement('dt'), d = document.createElement('dd');
+    row.style.setProperty('--c', TIERS[p].c); t.textContent = TIERS[p].name; const n = document.createElement('small'); n.textContent = `${p} points`; t.append(n);
+    for (const name of new Set(l.q.answers[p].map(e => e.split('|')[0].trim()))) {
+      const s = document.createElement('span'); s.textContent = name;
+      if (+p === l.pts && name === l.said) { s.className = 'mine'; s.textContent += ' (you)'; }
+      d.append(s);
+    }
+    row.append(t, d); return row;
+  }));
+  $('answers').showModal(); $('answers').scrollTop = 0;
+}
+$('peek').onclick = () => answers(log[log.length - 1]);
 $('share').onclick = async () => {
   const text = `Coreylion: I fell ${(score * 10).toLocaleString('en-US')} m\n${log.map(l => l.pts ? TIERS[l.pts].e : '💀').join('')}\n${location.href.split(/[?#]/)[0]}`;
   try { await navigator.clipboard.writeText(text); $('share').textContent = 'Copied'; } catch { prompt('Copy your result:', text); }

@@ -17,6 +17,10 @@ The game ships with sample answers, which are made up. To replace them:
 
 Write at least seven questions for a full game. With more than seven, the game picks seven each day, the same ones for everyone.
 
+## How answers are matched
+
+Typos, sound-alike spellings, extra words, and English or Indonesian wording all count. To teach the game another word, add it to the list at the top of `match.js`, then run `node test/match.test.js`.
+
 ## Rarities
 
 | Rarity | In Krillion | Points | Fall |
