@@ -6,9 +6,9 @@ A trivia game about Corey. You get seven questions with 25 seconds each. The har
 
 Open `index.html` in a browser. There is nothing to install or build.
 
-## Put in the real answers
+## Change the questions
 
-The game ships with sample answers, which are made up. To replace them:
+The questions and answers live in `questions.js`. To change them:
 
 1. Open `edit.html`.
 2. Write the questions and sort the answers by how hard they are to know. Your draft saves in that browser as you type.
