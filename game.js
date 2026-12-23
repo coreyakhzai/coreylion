@@ -1,0 +1,159 @@
+(() => {
+const $ = id => document.getElementById(id);
+const SECONDS = 25, ROUNDS = 7;
+const TIERS = {
+  10:  { name: 'Passerby',            was: 'Plankton',          c: '#d8d2e8', e: '⚪', line: 'Any stranger in the capital could have said that.' },
+  15:  { name: "Jester's Guess",      was: 'Too Clever',        c: '#ff9ec4', e: '🎭', line: 'Clever. A little too clever.' },
+  30:  { name: 'Manor Guest',         was: 'Schooler',          c: '#9fd0ff', e: '🔵', line: "You've clearly been around the house." },
+  60:  { name: 'Spirit Pact',         was: 'Rare',              c: '#8ff0c4', e: '🟢', line: 'That takes a real bond.' },
+  85:  { name: "Witch's Secret",      was: 'Deep Cut',          c: '#c9a0ff', e: '🟣', line: "You weren't supposed to know that." },
+  100: { name: 'One in a Coreylion',  was: 'One in a Krillion', c: '#ffd25e', e: '🦁', line: 'Nobody knows that. How do you know that?' }
+};
+const ZONES = [[0,'The capital'],[900,'The manor'],[2200,'The frozen forest'],[3600,'The sanctuary'],[4900,"The witch's shadow"],[6750,'The tea party']];
+const VERDICTS = [[0,"You've met Corey, probably. Try again from the start."],[900,'You know Corey well enough to be invited in.'],[2200,"You've walked a fair way with Corey."],
+  [3600,'You know things about Corey that most people never ask.'],[4900,'You know Corey a little too well.'],[6750,'You reached the tea party. Corey should be worried.']];
+const zoneAt = d => ZONES.filter(z => d >= z[0]).pop();
+
+/* questions: an unpublished draft from edit.html wins on this browser only */
+let data = window.COREYLION, draft = false;
+try { const d = JSON.parse(localStorage.getItem('coreylion-draft')); const ready = (d?.questions || []).filter(q => q.ask?.trim() && Object.values(q.answers || {}).some(l => l.length)); if (ready.length) { data = { ...d, questions: ready }; draft = true; } } catch {}
+if (draft || data.sample) {
+  $('note').hidden = false;
+  $('note').innerHTML = draft ? 'Playing your unpublished draft. <a href="edit.html">Edit it</a>'
+    : "These are sample answers, not Corey's real ones yet.";
+}
+
+/* same questions for everyone on the same day */
+function todays() {
+  const n = new Date(); let s = n.getFullYear() * 10000 + (n.getMonth() + 1) * 100 + n.getDate();
+  const rnd = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const a = [...data.questions];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a.slice(0, ROUNDS);
+}
+
+/* forgiving answer matching */
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().replace(/^(the|a|an) (?=.)/, '').replace(/ /g, '');
+function dist(a, b) {
+  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const r = [i];
+    for (let j = 1; j <= b.length; j++) r[j] = Math.min(p[j] + 1, r[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = r; }
+  return p[b.length];
+}
+function match(q, text) {
+  const g = norm(text); if (!g) return null; let best = null;
+  for (const pts of Object.keys(TIERS)) for (const entry of q.answers[pts] || []) {
+    const names = entry.split('|').map(s => s.trim()).filter(Boolean);
+    for (const n of names) {
+      const k = norm(n); if (!k) continue;
+      const slack = /\d/.test(k + g) ? 0 : k.length >= 9 ? 2 : k.length >= 5 ? 1 : 0;
+      const d = dist(g, k);
+      if (d <= slack && (!best || d < best.d)) best = { d, pts: +pts, name: names[0] };
+    }
+  }
+  return best;
+}
+
+/* small synth, no audio files */
+let ac, muted = localStorage.getItem('coreylion-muted') === '1';
+function tone(f, len, { type = 'sine', to = f, vol = .12, at = 0 } = {}) {
+  if (muted) return; ac ||= new AudioContext(); if (ac.state === 'suspended') ac.resume();
+  const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .015); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + .05);
+}
+const sfx = {
+  tick: () => tone(1150, .05, { type: 'triangle', vol: .05 }),
+  no: () => tone(170, .18, { type: 'triangle', to: 110 }),
+  heart: () => { tone(62, .2, { to: 38, vol: .5 }); tone(56, .24, { to: 34, vol: .4, at: .24 }); },
+  fall: (p, s) => { tone(620, s, { to: 90, vol: .07 }); [0, 4, 7, 12, 16, 19].slice(0, Object.keys(TIERS).indexOf(String(p)) + 1).forEach((n, i) => tone(392 * 2 ** (n / 12), 1.1, { type: 'triangle', at: i * .085, vol: .08 })); },
+  rewind: () => { tone(80, 2, { to: 1100, vol: .07, type: 'sawtooth' }); for (let i = 0; i < 16; i++) tone(1200, .04, { type: 'triangle', vol: .05, at: i * .12 }); }
+};
+const soundLabel = () => { $('sound').textContent = muted ? 'Sound off' : 'Sound on'; $('sound').setAttribute('aria-pressed', !muted); };
+soundLabel();
+$('sound').onclick = () => { muted = !muted; localStorage.setItem('coreylion-muted', muted ? '1' : '0'); soundLabel(); sfx.tick(); };
+
+/* depth gauge and place names */
+ZONES.forEach(z => { const i = document.createElement('i'); i.style.top = z[0] / 70 + '%'; $('marks').append(i); });
+let place = ZONES[0];
+Scene.init($('world'), (d, falling) => {
+  $('pin').style.top = d / 70 + '%'; $('depth').textContent = Math.round(d).toLocaleString('en-US') + ' m';
+  const z = zoneAt(d);
+  if (z !== place) { place = z; if (falling) { const p = $('place'); p.textContent = z[1]; p.classList.remove('show'); void p.offsetWidth; p.classList.add('show'); } }
+});
+
+/* rounds */
+let qs, round, score, log, deadline, clock, open = false, lastSec;
+const show = s => { document.body.dataset.screen = s; ['title', 'play', 'result'].forEach(x => $(x).hidden = x !== s); };
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+function begin() {
+  qs = todays(); round = 0; score = 0; log = []; show('play'); Scene.mode('play'); ask();
+}
+function ask() {
+  $('reveal').hidden = true; $('form').hidden = false; $('form').classList.remove('late');
+  $('count').textContent = `Question ${round + 1} of ${qs.length}`; $('ask').textContent = qs[round].ask;
+  $('hint').textContent = ''; $('answer').value = ''; $('answer').focus();
+  open = true; lastSec = SECONDS; deadline = Date.now() + SECONDS * 1000; $('secs').textContent = SECONDS;
+  clearInterval(clock); clock = setInterval(tick, 100); tick();
+}
+function tick() {
+  const left = Math.max(0, (deadline - Date.now()) / 1000), s = Math.ceil(left);
+  Scene.timer(left / SECONDS); Scene.threat(left < 10 ? (1 - left / 10) * .8 : 0);
+  if (s !== lastSec) { lastSec = s; $('secs').textContent = s; $('form').classList.toggle('late', s <= 10); if (s <= 10 && s > 0) s <= 5 ? sfx.heart() : sfx.tick(); }
+  if (!left) timeout();
+}
+function close() { open = false; clearInterval(clock); Scene.timer(null); }
+async function timeout() {
+  if (!open) return; close(); log.push({ ask: qs[round].ask, said: 'Ran out of time', pts: 0 });
+  Scene.threat(1); sfx.heart(); await wait(450);
+  document.body.classList.add('dead'); $('form').hidden = true; await wait(1000);
+  Scene.threat(0); document.body.classList.remove('dead');
+  reveal('Out of time', "The shadow got you. You don't fall any deeper.", '#ff9db4'); ready();
+}
+$('form').onsubmit = async e => {
+  e.preventDefault(); if (!open) return;
+  const text = $('answer').value.trim(); if (!text) return;
+  const m = match(qs[round], text);
+  if (!m) {
+    $('hint').textContent = `“${text}” isn't on Corey's list. Try another.`; $('answer').select(); sfx.no();
+    $('form').classList.remove('no'); void $('form').offsetWidth; $('form').classList.add('no'); return;
+  }
+  close(); Scene.threat(0); score += m.pts; log.push({ ask: qs[round].ask, said: m.name, pts: m.pts });
+  const T = TIERS[m.pts], ms = 1300 + m.pts * 26;
+  $('form').hidden = true; reveal(T.name, `${m.name}: ${m.pts} points. ${T.line}`, T.c);
+  sfx.fall(m.pts, ms / 1000); Scene.burst(m.pts, T.c); Scene.dive(score * 10, ms);
+  await wait(ms); ready();
+};
+function reveal(name, line, c) {
+  $('reveal').hidden = false; $('tier').style.setProperty('--c', c); $('tier').textContent = name; $('said').textContent = line;
+  const t = $('tier'); t.style.animation = 'none'; void t.offsetWidth; t.style.animation = '';
+  $('next').disabled = true; $('next').textContent = round + 1 < qs.length ? 'Next question' : 'See how far you fell';
+}
+function ready() { $('next').disabled = false; $('next').focus({ preventScroll: true }); }
+$('next').onclick = () => { round++; round < qs.length ? ask() : finish(); };
+
+function finish() {
+  const d = score * 10, best = Math.max(d, +localStorage.getItem('coreylion-best') || 0); localStorage.setItem('coreylion-best', best);
+  show('result'); $('final').textContent = d.toLocaleString('en-US') + ' m';
+  $('verdict').textContent = `${VERDICTS.filter(v => d >= v[0]).pop()[1]} Your deepest fall is ${best.toLocaleString('en-US')} m.`;
+  $('log').replaceChildren(...log.map(l => {
+    const li = document.createElement('li'), a = document.createElement('span'), s = document.createElement('small'), b = document.createElement('b');
+    a.textContent = l.ask; s.textContent = l.said; b.textContent = l.pts ? `${TIERS[l.pts].name}, ${l.pts}` : '0';
+    li.style.setProperty('--c', l.pts ? TIERS[l.pts].c : '#ff9db4'); li.append(a, b, s); return li;
+  }));
+  $('share').textContent = 'Copy result'; $('again').focus({ preventScroll: true });
+}
+$('share').onclick = async () => {
+  const text = `Coreylion: I fell ${(score * 10).toLocaleString('en-US')} m\n${log.map(l => l.pts ? TIERS[l.pts].e : '💀').join('')}\n${location.href.split(/[?#]/)[0]}`;
+  try { await navigator.clipboard.writeText(text); $('share').textContent = 'Copied'; } catch { prompt('Copy your result:', text); }
+};
+$('again').onclick = async () => {
+  ['title', 'play', 'result'].forEach(x => $(x).hidden = true); document.body.classList.add('rewind'); sfx.rewind();
+  Scene.rewind(2200); await wait(2250); document.body.classList.remove('rewind'); begin();
+};
+$('begin').onclick = begin;
+$('how').onclick = () => $('rules').showModal();
+$('tiers').innerHTML = Object.entries(TIERS).map(([p, t]) => `<tr style="--c:${t.c}"><td>${t.name}</td><td>${p} points</td></tr>`).join('');
+})();

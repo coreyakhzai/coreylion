@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<title>Coreylion: how well do you know Corey?</title>
+<meta name="description" content="Seven questions about Corey. The harder the answer is to know, the deeper you fall.">
+<meta name="theme-color" content="#1c1030">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='46' fill='%23e8a83a'/><circle cx='50' cy='54' r='30' fill='%23ffe9b8'/><circle cx='39' cy='50' r='5' fill='%231c1030'/><circle cx='61' cy='50' r='5' fill='%231c1030'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Grenze:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-screen="title">
+<canvas id="world" aria-hidden="true"></canvas>
+<div id="veil" aria-hidden="true"></div>
+
+<button id="sound" class="quiet" type="button" aria-pressed="true">Sound on</button>
+
+<main>
+  <section id="title">
+    <h1>Coreylion</h1>
+    <div class="start">
+      <p class="lede">Seven questions about Corey, 25 seconds each. The harder an answer is to know, the deeper you fall.</p>
+      <button id="begin" class="primary" type="button">Fall in</button>
+      <button id="how" class="quiet" type="button">How scoring works</button>
+      <p id="note" class="note" hidden></p>
+    </div>
+  </section>
+
+  <section id="play" hidden>
+    <form id="form" class="plate" autocomplete="off">
+      <div class="row"><span id="count"></span><span><span id="secs">25</span> seconds left</span></div>
+      <label id="ask" for="answer"></label>
+      <div class="field">
+        <input id="answer" maxlength="80" enterkeyhint="go" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button class="primary" type="submit">Answer</button>
+      </div>
+      <p id="hint" role="status"></p>
+    </form>
+    <div id="reveal" hidden>
+      <p id="tier"></p>
+      <p id="said"></p>
+      <button id="next" class="primary" type="button">Next question</button>
+    </div>
+  </section>
+
+  <section id="result" hidden>
+    <div class="plate">
+      <h2 id="final"></h2>
+      <p id="verdict"></p>
+      <ol id="log"></ol>
+      <div class="actions">
+        <button id="again" class="primary" type="button">Return to the start</button>
+        <button id="share" class="quiet" type="button">Copy result</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="gauge" aria-hidden="true"><div id="marks"></div><div id="pin"><b id="depth">0 m</b></div></div>
+<p id="place" aria-hidden="true"></p>
+
+<dialog id="rules">
+  <h2>How scoring works</h2>
+  <p>Corey sorted his own answers. Obvious ones barely move you. The ones only a real friend would know drop you furthest. Each point is 10 metres.</p>
+  <table><tbody id="tiers"></tbody></table>
+  <p>If an answer isn't on Corey's list, keep trying until the clock runs out.</p>
+  <form method="dialog"><button class="primary">Close</button></form>
+</dialog>
+
+<script src="questions.js"></script>
+<script src="art.js"></script>
+<script src="scene.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Edit Coreylion questions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@500;700&family=Grenze:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1c1030;--plum:#35205a;--deep:#26163f;--silver:#f3effb;--lilac:#cdbdee;--violet:#8f62d9;--gold:#f2c14e;--rose:#ff9db4;
+  --display:"Grenze Gotisch",Georgia,serif;--text:"Grenze",Georgia,serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--ink);color:var(--silver);font:400 20px/1.4 var(--text)}
+main{max-width:980px;margin:0 auto;padding:40px 20px 80px}
+h1{font:700 clamp(52px,9vw,84px)/.9 var(--display);color:var(--gold);margin:0 0 14px}
+p{margin:0 0 12px;max-width:66ch}
+button{font:600 19px/1 var(--text);cursor:pointer;border:0;color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.primary{background:var(--gold);color:var(--ink);padding:13px 22px 15px;
+  clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 10px,100% calc(100% - 10px),calc(100% - 10px) 100%,10px 100%,0 calc(100% - 10px),0 10px)}
+.primary:hover{background:#ffd977}
+.primary:focus-visible{outline-color:var(--ink);outline-offset:-7px}
+.quiet{background:none;padding:12px 8px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+.bar{position:sticky;top:0;z-index:2;background:var(--ink);display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 0;margin-bottom:12px;border-bottom:2px solid var(--plum)}
+#status{color:var(--lilac);font-size:17px;margin-left:auto}
+.warn{color:var(--rose);font-size:18px;margin:0 0 12px}
+.question{border:0;margin:0 0 26px;padding:22px 24px 24px;background:var(--deep);min-width:0;
+  clip-path:polygon(18px 0,calc(100% - 18px) 0,100% 18px,100% calc(100% - 18px),calc(100% - 18px) 100%,18px 100%,0 calc(100% - 18px),0 18px)}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px}
+h2{font:500 32px/1 var(--display);margin:0}
+label{display:block;font-weight:600;font-size:18px}
+label span{font-weight:400;color:var(--lilac)}
+input,textarea{display:block;width:100%;margin-top:5px;font:400 19px/1.4 var(--text);color:var(--silver);background:var(--plum);border:0;border-bottom:3px solid var(--violet);padding:9px 12px}
+input:focus-visible,textarea:focus-visible{outline-offset:0}
+textarea{resize:vertical;min-height:92px}
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:16px}
+.tiers label{color:var(--c)}
+@media(max-width:760px){.tiers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:500px){.tiers{grid-template-columns:1fr}.question{padding-inline:18px}#status{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Edit your questions</h1>
+  <p>Write each question, then sort the answers from obvious to nearly unknowable. Put one answer on each line. Use | for other spellings, like: Spider-Verse | Into the Spider-Verse.</p>
+  <p>Your draft saves in this browser only. To change the game for everyone, download questions.js and replace the file in the project.</p>
+  <div class="bar">
+    <button id="play" class="primary" type="button">Play my draft</button>
+    <button id="download" class="primary" type="button">Download questions.js</button>
+    <button id="discard" class="quiet" type="button">Discard draft</button>
+    <span id="status" role="status"></span>
+  </div>
+  <p id="few" class="warn" hidden></p>
+  <div id="list"></div>
+  <button id="add" class="primary" type="button">Add question</button>
+</main>
+<script src="questions.js"></script>
+<script>
+(() => {
+const KEY = 'coreylion-draft', ROUNDS = 7;
+const TIERS = [
+  [10, 'Passerby', '#d8d2e8'], [15, "Jester's Guess", '#ff9ec4'], [30, 'Manor Guest', '#9fd0ff'],
+  [60, 'Spirit Pact', '#8ff0c4'], [85, "Witch's Secret", '#c9a0ff'], [100, 'One in a Coreylion', '#ffd25e']
+];
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+
+let hasDraft = false, questions;
+function load() {
+  let src = window.COREYLION; hasDraft = false;
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (Array.isArray(d?.questions)) { src = d; hasDraft = true; } } catch {}
+  questions = (src?.questions || []).map(q => ({
+    ask: String(q.ask || ''),
+    answers: Object.fromEntries(TIERS.map(([p]) => [p, [...(q.answers?.[p] || [])]]))
+  }));
+}
+const output = () => ({ sample: false, questions });
+const hasAnswers = q => TIERS.some(([p]) => q.answers[p].length);
+
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(output())); hasDraft = true; $('status').textContent = 'Draft saved in this browser'; }
+  catch { $('status').textContent = "This browser couldn't save the draft. Download questions.js to keep your changes."; }
+  check();
+}
+function check() {
+  $('discard').hidden = !hasDraft;
+  $('few').hidden = questions.length >= ROUNDS;
+  $('few').textContent = `A full game uses ${ROUNDS} questions. You have ${questions.length}.`;
+  $('play').disabled = $('download').disabled = !questions.length;
+  questions.forEach((q, i) => {
+    const w = $('list').children[i].querySelector('.warn'), miss = [];
+    if (!q.ask.trim()) miss.push('Write the question.');
+    if (!hasAnswers(q)) miss.push('Add at least one answer, or nobody can get this right.');
+    w.textContent = miss.join(' '); w.hidden = !miss.length;
+  });
+}
+function card(q, i) {
+  const box = el('section', 'question'), head = el('div', 'head'), del = el('button', 'quiet', 'Delete question');
+  del.type = 'button'; del.setAttribute('aria-label', `Delete question ${i + 1}`);
+  del.onclick = () => {
+    if ((q.ask.trim() || hasAnswers(q)) && !confirm(`Delete question ${i + 1}?`)) return;
+    questions.splice(i, 1); render(); save(); $('add').focus();
+  };
+  head.append(el('h2', '', `Question ${i + 1}`), del);
+  const warn = el('p', 'warn'); warn.hidden = true;
+  const askLabel = el('label', '', 'Question text'), ask = el('input');
+  ask.value = q.ask; ask.oninput = () => { q.ask = ask.value; save(); };
+  askLabel.append(ask);
+  const grid = el('div', 'tiers');
+  for (const [p, name, c] of TIERS) {
+    const l = el('label', '', name + ' '), t = el('textarea');
+    l.style.setProperty('--c', c); l.append(el('span', '', `${p} points`), t);
+    t.rows = 3; t.value = q.answers[p].join('\n');
+    t.oninput = () => { q.answers[p] = t.value.split('\n').map(s => s.trim()).filter(s => s.replace(/\|/g, '').trim()); save(); };
+    grid.append(l);
+  }
+  box.append(head, warn, askLabel, grid);
+  return box;
+}
+function render() { $('list').replaceChildren(...questions.map(card)); check(); }
+
+$('add').onclick = () => {
+  questions.push({ ask: '', answers: Object.fromEntries(TIERS.map(([p]) => [p, []])) });
+  render(); save(); $('list').lastElementChild.querySelector('input').focus();
+};
+$('play').onclick = () => { save(); location.href = 'index.html'; };
+$('download').onclick = () => {
+  const text = '// Made with edit.html. Answers are grouped by points; | separates other spellings.\nwindow.COREYLION = ' + JSON.stringify(output(), null, 2) + ';\n';
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/javascript' })), a = el('a');
+  a.href = url; a.download = 'questions.js'; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  $('status').textContent = 'Downloaded. Replace questions.js in the project with it.';
+};
+$('discard').onclick = () => {
+  if (!confirm('Discard your draft? This goes back to the questions in questions.js and cannot be undone.')) return;
+  localStorage.removeItem(KEY); load(); render(); $('status').textContent = 'Draft discarded';
+};
+load(); render();
+if (hasDraft) $('status').textContent = 'Editing your saved draft';
+})();
+</script>
+</body>
+</html>
