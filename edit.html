@@ -60,7 +60,7 @@ textarea{resize:vertical;min-height:92px}
 <script src="questions.js"></script>
 <script>
 (() => {
-const KEY = 'coreylion-draft', ROUNDS = 7;
+const KEY = 'coreylion-draft', ROUNDS = 8;
 const TIERS = [
   [10, 'Passerby', '#d8d2e8'], [15, "Jester's Guess", '#ff9ec4'], [30, 'Manor Guest', '#9fd0ff'],
   [60, 'Spirit Pact', '#8ff0c4'], [85, "Witch's Secret", '#c9a0ff'], [100, 'One in a Coreylion', '#ffd25e']
@@ -112,7 +112,7 @@ function card(q, i) {
   const grid = el('div', 'tiers');
   for (const [p, name, c] of TIERS) {
     const l = el('label', '', name + ' '), t = el('textarea');
-    l.style.setProperty('--c', c); l.append(el('span', '', `${p} points`), t);
+    l.style.setProperty('--c', c); l.append(el('span', '', p === 15 ? '-15 points, a trap' : `${p} points`), t);
     t.rows = 3; t.value = q.answers[p].join('\n');
     t.oninput = () => { q.answers[p] = t.value.split('\n').map(s => s.trim()).filter(s => s.replace(/\|/g, '').trim()); save(); };
     grid.append(l);

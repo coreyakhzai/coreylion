@@ -129,6 +129,7 @@ function compare(guess, answer) {
 }
 
 root.Match = {
+  same: (a, b) => clean(a).replace(/ /g, '') === clean(b).replace(/ /g, ''),
   // returns { pts, name } for a hit, { close: true } for a near miss, or null
   find(answers, text) {
     let best = null, close = false; const g = clean(text).replace(/ /g, '');

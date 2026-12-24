@@ -1,6 +1,6 @@
 # Coreylion
 
-A trivia game about Corey. You get seven questions with 25 seconds each. The harder an answer is to know, the deeper you fall through a broken fantasy world, down to 7,000 m.
+A trivia game about Corey. You get 25 seconds for each question. The harder an answer is to know, the deeper you fall through a broken fantasy world, down to 7,000 m.
 
 ## Play it
 
@@ -15,7 +15,7 @@ The questions and answers live in `questions.js`. To change them:
 3. Press **Play my draft** to try it.
 4. Press **Download questions.js** and replace `questions.js` in this folder with the new file.
 
-Write at least seven questions for a full game. With more than seven, the game picks seven each day, the same ones for everyone.
+Every question is played, in the same order for everyone on the same day. A perfect game always lands at 7,000 m, so the fall per point depends on how many questions there are.
 
 ## How answers are matched
 
@@ -23,14 +23,14 @@ Typos, sound-alike spellings, extra words, and English or Indonesian wording all
 
 ## Rarities
 
-| Rarity | In Krillion | Points | Fall |
-| --- | --- | --- | --- |
-| Passerby | Plankton | 10 | 100 m |
-| Jester's Guess | Too Clever | 15 | 150 m |
-| Manor Guest | Schooler | 30 | 300 m |
-| Spirit Pact | Rare | 60 | 600 m |
-| Witch's Secret | Deep Cut | 85 | 850 m |
-| One in a Coreylion | One in a Krillion | 100 | 1,000 m |
+| Rarity | In Krillion | Points |
+| --- | --- | --- |
+| Passerby | Plankton | 10 |
+| Jester's Guess | Too Clever | -15, a trap |
+| Manor Guest | Schooler | 30 |
+| Spirit Pact | Rare | 60 |
+| Witch's Secret | Deep Cut | 85 |
+| One in a Coreylion | One in a Krillion | 100 |
 
 ## Before you share it
 
